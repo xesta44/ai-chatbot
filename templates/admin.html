@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}AskBase — Admin Panel{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto w-full px-4 py-6">
+
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-brand-900">Knowledge Base Admin</h1>
+      <p class="text-slate-500 text-sm mt-1">Manage entries · <strong>{{ total_entries }}</strong> total entries</p>
+    </div>
+    <button onclick="document.getElementById('add-modal').classList.remove('hidden')"
+            class="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow">
+      + Add Entry
+    </button>
+  </div>
+
+  <!-- Analytics cards -->
+  <div id="analytics-cards" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+      <div class="text-2xl font-bold text-brand-700">{{ total_entries }}</div>
+      <div class="text-xs text-slate-500 mt-1">KB Entries</div>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm" id="card-queries">
+      <div class="text-2xl font-bold text-slate-400">–</div>
+      <div class="text-xs text-slate-500 mt-1">Total Queries</div>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm" id="card-confidence">
+      <div class="text-2xl font-bold text-slate-400">–</div>
+      <div class="text-xs text-slate-500 mt-1">Avg Confidence</div>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm" id="card-nomatch">
+      <div class="text-2xl font-bold text-slate-400">–</div>
+      <div class="text-xs text-slate-500 mt-1">No-Match Rate</div>
+    </div>
+  </div>
+
+  <!-- Category filter -->
+  <div class="flex gap-2 mb-4 flex-wrap">
+    <button onclick="filterCat('')" class="cat-btn active" data-cat="">All</button>
+    {% for cat in categories %}
+    <button onclick="filterCat('{{ cat }}')" class="cat-btn" data-cat="{{ cat }}">{{ cat|capitalize }}</button>
+    {% endfor %}
+  </div>
+
+  <!-- Entries table -->
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+    <table class="w-full text-sm">
+      <thead class="bg-slate-50 border-b border-slate-200">
+        <tr>
+          <th class="text-left px-4 py-3 font-semibold text-slate-600 w-8">#</th>
+          <th class="text-left px-4 py-3 font-semibold text-slate-600">Title</th>
+          <th class="text-left px-4 py-3 font-semibold text-slate-600 hidden md:table-cell">Category</th>
+          <th class="text-left px-4 py-3 font-semibold text-slate-600 hidden lg:table-cell">Preview</th>
+          <th class="text-left px-4 py-3 font-semibold text-slate-600 hidden md:table-cell">Updated</th>
+          <th class="px-4 py-3 w-16"></th>
+        </tr>
+      </thead>
+      <tbody id="entries-table">
+        {% for entry in entries %}
+        <tr class="border-b border-slate-100 hover:bg-slate-50 transition entry-row" data-cat="{{ entry.category }}">
+          <td class="px-4 py-3 text-slate-400 text-xs">{{ entry.id }}</td>
+          <td class="px-4 py-3 font-medium text-slate-800">{{ entry.title }}</td>
+          <td class="px-4 py-3 hidden md:table-cell">
+            <span class="bg-brand-100 text-brand-700 text-xs px-2 py-0.5 rounded-full">{{ entry.category }}</span>
+          </td>
+          <td class="px-4 py-3 text-slate-500 text-xs hidden lg:table-cell max-w-xs truncate">
+            {{ entry.content[:120] }}…
+          </td>
+          <td class="px-4 py-3 text-slate-400 text-xs hidden md:table-cell">
+            {{ entry.updated_at.strftime('%Y-%m-%d') }}
+          </td>
+          <td class="px-4 py-3 text-right">
+            <form method="post" action="/admin/delete/{{ entry.id }}"
+                  onsubmit="return confirm('Delete: {{ entry.title }}?')">
+              <button type="submit" class="text-red-400 hover:text-red-600 text-xs px-2 py-1 rounded hover:bg-red-50 transition">
+                Delete
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if not entries %}
+    <div class="text-center py-12 text-slate-400">No entries yet. Add your first knowledge base entry.</div>
+    {% endif %}
+  </div>
+
+  <!-- Recent queries -->
+  <div class="mt-8">
+    <h2 class="text-lg font-semibold text-slate-700 mb-3">Recent Queries</h2>
+    <div id="recent-queries" class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 text-sm text-slate-400 italic">
+      Loading…
+    </div>
+  </div>
+
+</div>
+
+<!-- Add Entry Modal -->
+<div id="add-modal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6">
+    <h2 class="text-lg font-bold text-slate-800 mb-4">Add Knowledge Entry</h2>
+    <form method="post" action="/admin/add" class="flex flex-col gap-3">
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">Title</label>
+        <input name="title" type="text" required placeholder="e.g. Cancellation Policy"
+               class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand-400"/>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">Category</label>
+        <input name="category" type="text" placeholder="e.g. billing, product, support"
+               class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand-400"/>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">Content</label>
+        <textarea name="content" rows="6" required placeholder="Enter the knowledge base content…"
+                  class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand-400 resize-none"></textarea>
+      </div>
+      <div class="flex gap-2 justify-end pt-1">
+        <button type="button" onclick="document.getElementById('add-modal').classList.add('hidden')"
+                class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancel</button>
+        <button type="submit" class="px-4 py-2 text-sm bg-brand-600 hover:bg-brand-700 text-white rounded-lg transition font-medium">Add Entry</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<style>
+.cat-btn {
+  @apply text-xs px-3 py-1.5 rounded-full border border-slate-200 text-slate-600 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-700 transition cursor-pointer bg-white;
+}
+.cat-btn.active {
+  @apply bg-brand-600 border-brand-600 text-white hover:bg-brand-700 hover:text-white;
+}
+</style>
+
+<script>
+// Load analytics
+fetch('/api/analytics').then(r => r.json()).then(d => {
+  document.querySelector('#card-queries .text-2xl').textContent = d.total_queries;
+  document.querySelector('#card-queries .text-2xl').classList.replace('text-slate-400','text-brand-700');
+  document.querySelector('#card-confidence .text-2xl').textContent = Math.round(d.avg_confidence * 100) + '%';
+  document.querySelector('#card-confidence .text-2xl').classList.replace('text-slate-400','text-brand-700');
+  document.querySelector('#card-nomatch .text-2xl').textContent = Math.round(d.no_match_rate * 100) + '%';
+  document.querySelector('#card-nomatch .text-2xl').classList.replace('text-slate-400','text-brand-700');
+
+  const rq = document.getElementById('recent-queries');
+  if (d.recent_queries.length === 0) {
+    rq.textContent = 'No queries yet.';
+  } else {
+    rq.innerHTML = '<ul class="divide-y divide-slate-100">' +
+      d.recent_queries.map(q => `
+        <li class="py-2 flex items-center justify-between gap-4">
+          <span class="text-slate-700 not-italic">${esc(q.query)}</span>
+          <span class="text-xs text-slate-400 flex-shrink-0">${Math.round(q.confidence*100)}% · ${q.created_at.substring(0,16).replace('T',' ')}</span>
+        </li>`).join('') +
+      '</ul>';
+  }
+});
+
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function filterCat(cat) {
+  document.querySelectorAll('.cat-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.cat === cat);
+  });
+  document.querySelectorAll('.entry-row').forEach(row => {
+    row.style.display = (!cat || row.dataset.cat === cat) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

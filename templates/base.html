@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}AskBase{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/style.css"/>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: { 50: '#f0f9ff', 100: '#e0f2fe', 500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1', 900: '#0c4a6e' }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="h-full bg-slate-50 text-slate-800 flex flex-col">
+
+  <!-- Nav -->
+  <nav class="bg-brand-900 text-white shadow-lg">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-2 font-bold text-lg tracking-tight">
+        <svg class="w-6 h-6 text-brand-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-3 3v-3z"/>
+        </svg>
+        AskBase <span class="text-brand-300 text-sm font-normal ml-1">by TechCorp Solutions</span>
+      </a>
+      <div class="flex gap-4 text-sm">
+        <a href="/" class="hover:text-brand-200 transition {% if request.url.path == '/' %}text-brand-200 font-semibold{% endif %}">Chat</a>
+        <a href="/admin" class="hover:text-brand-200 transition {% if request.url.path.startswith('/admin') %}text-brand-200 font-semibold{% endif %}">Admin</a>
+        <a href="/docs" target="_blank" class="hover:text-brand-200 transition">API Docs</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="flex-1 flex flex-col">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 text-center text-xs text-slate-400 py-3">
+    AskBase — TF-IDF Powered Knowledge Base Chatbot &bull; TechCorp Solutions Demo
+  </footer>
+
+</body>
+</html>

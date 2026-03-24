@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}AskBase — Chat{% endblock %}
+
+{% block content %}
+<div class="flex flex-col h-full max-w-3xl mx-auto w-full px-4 py-4 gap-4" style="min-height: calc(100vh - 100px)">
+
+  <!-- Header -->
+  <div class="text-center pt-2 pb-1">
+    <h1 class="text-2xl font-bold text-brand-900">TechCorp Solutions Support</h1>
+    <p class="text-slate-500 text-sm mt-1">Ask me anything about pricing, features, integrations, and more.</p>
+  </div>
+
+  <!-- Suggested questions -->
+  <div id="suggestions" class="flex flex-wrap gap-2 justify-center">
+    <button onclick="askSuggested('What are the pricing plans?')" class="suggestion-btn">💰 Pricing plans</button>
+    <button onclick="askSuggested('How do I get a refund?')" class="suggestion-btn">↩️ Refund policy</button>
+    <button onclick="askSuggested('What integrations are available?')" class="suggestion-btn">🔌 Integrations</button>
+    <button onclick="askSuggested('What are the support hours?')" class="suggestion-btn">🕐 Support hours</button>
+    <button onclick="askSuggested('Is there a free trial?')" class="suggestion-btn">🆓 Free trial</button>
+  </div>
+
+  <!-- Chat messages area -->
+  <div id="chat-box" class="flex-1 overflow-y-auto flex flex-col gap-3 bg-white rounded-2xl border border-slate-200 shadow-sm p-4" style="min-height: 300px; max-height: 55vh">
+    <!-- Welcome message -->
+    <div class="flex items-start gap-3">
+      <div class="bot-avatar">🤖</div>
+      <div class="bot-bubble">
+        <p>Hi! I'm AskBase, TechCorp Solutions' AI assistant. I can answer questions about our products, pricing, support, and more. What would you like to know?</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input area -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex gap-2 items-end">
+    <textarea
+      id="user-input"
+      rows="1"
+      placeholder="Ask a question about TechCorp Solutions..."
+      class="flex-1 resize-none outline-none text-sm text-slate-700 placeholder-slate-400 bg-transparent leading-relaxed"
+      style="max-height: 120px"
+      onkeydown="handleKey(event)"
+      oninput="autoResize(this)"
+    ></textarea>
+    <button id="send-btn" onclick="sendMessage()" class="send-btn flex-shrink-0">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+      </svg>
+    </button>
+  </div>
+
+</div>
+
+<style>
+.suggestion-btn {
+  @apply bg-white border border-slate-200 text-slate-600 text-xs px-3 py-1.5 rounded-full hover:bg-brand-50 hover:border-brand-300 hover:text-brand-700 transition cursor-pointer shadow-sm;
+}
+.bot-avatar {
+  @apply w-8 h-8 rounded-full bg-brand-100 flex items-center justify-center text-base flex-shrink-0;
+}
+.user-avatar {
+  @apply w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-base flex-shrink-0;
+}
+.bot-bubble {
+  @apply bg-brand-50 border border-brand-100 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-slate-700 leading-relaxed max-w-[85%];
+}
+.user-bubble {
+  @apply bg-brand-700 text-white rounded-2xl rounded-tr-sm px-4 py-3 text-sm leading-relaxed max-w-[85%];
+}
+.send-btn {
+  @apply bg-brand-600 hover:bg-brand-700 text-white rounded-xl p-2.5 transition;
+}
+.confidence-badge {
+  @apply inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full font-medium;
+}
+</style>
+
+<script>
+const chatBox = document.getElementById('chat-box');
+const input = document.getElementById('user-input');
+let isLoading = false;
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function askSuggested(q) {
+  input.value = q;
+  sendMessage();
+}
+
+function scrollBottom() {
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function appendUserMessage(text) {
+  const div = document.createElement('div');
+  div.className = 'flex items-start gap-3 justify-end';
+  div.innerHTML = `
+    <div class="user-bubble">${escHtml(text)}</div>
+    <div class="user-avatar">👤</div>
+  `;
+  chatBox.appendChild(div);
+  scrollBottom();
+}
+
+function appendTypingIndicator() {
+  const div = document.createElement('div');
+  div.id = 'typing-indicator';
+  div.className = 'flex items-start gap-3';
+  div.innerHTML = `
+    <div class="bot-avatar">🤖</div>
+    <div class="bot-bubble flex items-center gap-2 text-slate-400 italic text-xs">
+      <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+      </svg>
+      Searching knowledge base…
+    </div>
+  `;
+  chatBox.appendChild(div);
+  scrollBottom();
+  return div;
+}
+
+function removeTypingIndicator() {
+  const el = document.getElementById('typing-indicator');
+  if (el) el.remove();
+}
+
+function confidenceBadge(label, score) {
+  const colors = { High: 'bg-green-100 text-green-700', Medium: 'bg-yellow-100 text-yellow-700', Low: 'bg-orange-100 text-orange-700', None: 'bg-red-100 text-red-700' };
+  const cls = colors[label] || 'bg-slate-100 text-slate-600';
+  const pct = Math.round(score * 100);
+  return `<span class="confidence-badge ${cls}">${label} confidence${score > 0 ? ' · ' + pct + '%' : ''}</span>`;
+}
+
+function appendBotMessage(data) {
+  const div = document.createElement('div');
+  div.className = 'flex items-start gap-3';
+
+  // Format answer: bold **text**
+  let answer = escHtml(data.answer)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br/>');
+
+  let sourcesHtml = '';
+  if (data.sources && data.sources.length > 0) {
+    const items = data.sources.map(s =>
+      `<span class="inline-block bg-white border border-slate-200 rounded px-2 py-0.5 text-xs text-slate-500 mr-1 mb-1">📄 ${escHtml(s.title)} <span class="text-slate-300">${Math.round(s.score*100)}%</span></span>`
+    ).join('');
+    sourcesHtml = `<div class="mt-2 pt-2 border-t border-brand-100">${items}</div>`;
+  }
+
+  div.innerHTML = `
+    <div class="bot-avatar">🤖</div>
+    <div class="bot-bubble">
+      <div>${answer}</div>
+      ${sourcesHtml}
+      <div class="mt-2">${confidenceBadge(data.confidence_label, data.confidence)} <span class="text-xs text-slate-400 ml-2">${data.search_time_ms}ms</span></div>
+    </div>
+  `;
+  chatBox.appendChild(div);
+  scrollBottom();
+}
+
+function appendErrorMessage(msg) {
+  const div = document.createElement('div');
+  div.className = 'flex items-start gap-3';
+  div.innerHTML = `
+    <div class="bot-avatar">🤖</div>
+    <div class="bot-bubble text-red-600">⚠️ ${escHtml(msg)}</div>
+  `;
+  chatBox.appendChild(div);
+  scrollBottom();
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+async function sendMessage() {
+  if (isLoading) return;
+  const q = input.value.trim();
+  if (!q) return;
+
+  // Hide suggestions after first message
+  document.getElementById('suggestions').style.display = 'none';
+
+  input.value = '';
+  input.style.height = 'auto';
+  isLoading = true;
+  document.getElementById('send-btn').disabled = true;
+
+  appendUserMessage(q);
+  const typingEl = appendTypingIndicator();
+
+  try {
+    const res = await fetch('/api/ask', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({query: q, top_k: 3}),
+    });
+    removeTypingIndicator();
+    if (!res.ok) {
+      const err = await res.json();
+      appendErrorMessage(err.detail || 'Server error');
+    } else {
+      const data = await res.json();
+      appendBotMessage(data);
+    }
+  } catch (e) {
+    removeTypingIndicator();
+    appendErrorMessage('Connection error. Please try again.');
+  } finally {
+    isLoading = false;
+    document.getElementById('send-btn').disabled = false;
+    input.focus();
+  }
+}
+</script>
+{% endblock %}
